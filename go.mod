@@ -9,9 +9,9 @@ require (
 	k8s.io/apimachinery v0.36.5
 	k8s.io/code-generator v0.36.5
 	knative.dev/client/pkg v0.0.0-00010101000000-000000000000
-	knative.dev/hack v0.0.0-20261023132104-4a15c76c8f70
+	knative.dev/hack v0.0.0-20261120143359-198a0ce7d4fb
 	knative.dev/networking v0.0.0-20261026130131-cfc431598730
-	knative.dev/pkg v0.0.0-20261026113028-cfa0ac991c5a
+	knative.dev/pkg v0.0.0-20261129230913-f1f4677f8d47
 	knative.dev/serving v0.51.0
 	sigs.k8s.io/yaml v1.6.0
 )
