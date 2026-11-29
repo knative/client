@@ -28,7 +28,7 @@ require (
 	k8s.io/utils v0.0.0-20260210185600-b8788abfbbc2
 	knative.dev/eventing v0.51.0
 	knative.dev/networking v0.0.0-20261026130131-cfc431598730
-	knative.dev/pkg v0.0.0-20261026113028-cfa0ac991c5a
+	knative.dev/pkg v0.0.0-20261129230913-f1f4677f8d47
 	knative.dev/serving v0.51.0
 	sigs.k8s.io/yaml v1.6.0
 )
