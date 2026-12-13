@@ -33,6 +33,7 @@ func GetEnvsFromFile(filepath string, delimiter string) ([]string, error) {
 	if err != nil {
 		return envs, err
 	}
+	defer file.Close()
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
 		line := scanner.Text()
@@ -40,6 +41,9 @@ func GetEnvsFromFile(filepath string, delimiter string) ([]string, error) {
 			continue
 		}
 		envs = append(envs, scanner.Text())
+	}
+	if err := scanner.Err(); err != nil {
+		return envs, fmt.Errorf("cannot read env file %q: %w", filepath, err)
 	}
 	return envs, nil
 }

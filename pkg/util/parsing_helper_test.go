@@ -17,6 +17,7 @@ package util
 import (
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 
 	"gotest.tools/v3/assert"
@@ -202,6 +203,18 @@ target=hello-world
 	envs, err := GetEnvsFromFile(file.Name(), "=")
 	assert.NilError(t, err)
 	assert.DeepEqual(t, envs, []string{"name=service-1", "target=hello-world"})
+}
+
+func TestGetEnvsFromFileErrorLineTooLong(t *testing.T) {
+	file, err := os.CreateTemp("", "test-1")
+	assert.NilError(t, err)
+	defer os.Remove(file.Name())
+	_, err = file.WriteString("A=1\nB=" + strings.Repeat("x", 70000) + "\nC=3\n")
+	assert.NilError(t, err)
+	assert.NilError(t, file.Close())
+
+	_, err = GetEnvsFromFile(file.Name(), "=")
+	assert.ErrorContains(t, err, "token too long")
 }
 
 func TestGetEnvsFromFileErrorNotFound(t *testing.T) {
