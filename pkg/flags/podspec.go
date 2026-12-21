@@ -142,6 +142,7 @@ func (p *PodSpecFlags) AddFlags(flagset *pflag.FlagSet) []string {
 
 	flagset.StringVar(&p.ImagePullPolicy, "pull-policy", "",
 		"Image pull policy. Valid values (case insensitive): Always | Never | IfNotPresent")
+	flagNames = append(flagNames, "pull-policy")
 
 	flagset.StringVarP(&p.EnvFile, "env-file", "", "", "Path to a file containing environment variables (e.g. --env-file=/home/knative/service1/env).")
 	flagNames = append(flagNames, "env-file")
@@ -182,7 +183,7 @@ func (p *PodSpecFlags) AddFlags(flagset *pflag.FlagSet) []string {
 	flagset.StringVarP(&p.ExtraContainers, "extra-containers", "", "",
 		"Deprecated, use --containers instead.")
 	flagset.MarkHidden("extra-containers")
-	flagNames = append(flagNames, "containers")
+	flagNames = append(flagNames, "extra-containers")
 
 	flagset.StringVarP(&p.ExtraContainers, "containers", "", "",
 		"Specify path to file including definition for additional containers, alternatively use '-' to read from stdin. "+
@@ -205,7 +206,7 @@ func (p *PodSpecFlags) AddFlags(flagset *pflag.FlagSet) []string {
 	flagNames = append(flagNames, "probe-readiness")
 	flagset.StringVarP(&p.ReadinessProbeOpts, "probe-readiness-opts", "", "", "Add common options to readiness probe. "+
 		commonProbeOptsDesc)
-	flagNames = append(flagNames, "probe-liveness-opts")
+	flagNames = append(flagNames, "probe-readiness-opts")
 
 	flagset.StringSliceVar(&p.Resources.Limits,
 		"limit",

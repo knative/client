@@ -23,6 +23,7 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 	"gotest.tools/v3/assert"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
@@ -447,4 +448,34 @@ func TestPodSpecResolveWithEnvFile(t *testing.T) {
 	flags.AddFlags(testCmd.Flags())
 	flags.AddUpdateFlags(testCmd.Flags())
 	testCmd.Execute()
+}
+
+// TestAddFlagsReportsEveryRegisteredFlag compares the bookkeeping list AddFlags
+// returns against the flags it actually registered. ConfigurationEditFlags
+// feeds that list to markFlagMakesRevision, so a name left out of it keeps the
+// flag out of AnyMutation.
+func TestAddFlagsReportsEveryRegisteredFlag(t *testing.T) {
+	p := &PodSpecFlags{}
+	cmd := &cobra.Command{}
+	returned := p.AddFlags(cmd.Flags())
+
+	count := make(map[string]int, len(returned))
+	for _, name := range returned {
+		count[name]++
+	}
+
+	for name, n := range count {
+		if cmd.Flags().Lookup(name) == nil {
+			t.Errorf("AddFlags returned %q, which it never registered", name)
+		}
+		if n > 1 {
+			t.Errorf("AddFlags returned %q %d times, want once", name, n)
+		}
+	}
+
+	cmd.Flags().VisitAll(func(f *pflag.Flag) {
+		if count[f.Name] == 0 {
+			t.Errorf("AddFlags registered %q but left it out of the returned names", f.Name)
+		}
+	})
 }
