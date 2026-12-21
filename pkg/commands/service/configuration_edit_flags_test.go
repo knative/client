@@ -215,3 +215,25 @@ func setupConfig(t *testing.T, configContent string) (string, func()) {
 		viper.Reset()
 	}
 }
+
+// TestAnyMutationCoversPodSpecFlags checks that flags which change the revision
+// template are counted as mutations. AnyMutation walks the list addSharedFlags
+// builds from PodSpecFlags.AddFlags, so a flag left out of that list makes
+// --revision-name a no-op and skips the update timestamp annotation.
+func TestAnyMutationCoversPodSpecFlags(t *testing.T) {
+	for _, args := range [][]string{
+		{"--pull-policy", "Always"},
+		{"--probe-readiness-opts", "PeriodSeconds=5"},
+		{"--extra-containers", "containers.yaml"},
+	} {
+		t.Run(args[0], func(t *testing.T) {
+			var editFlags ConfigurationEditFlags
+			knParams := &commands.KnParams{}
+			cmd, _, _ := commands.CreateTestKnCommand(NewServiceUpdateCommand(knParams), knParams)
+
+			editFlags.AddUpdateFlags(cmd)
+			assert.NilError(t, cmd.ParseFlags(args))
+			assert.Assert(t, editFlags.AnyMutation(cmd), "AnyMutation is false after %v", args)
+		})
+	}
+}
