@@ -23,6 +23,7 @@ import (
 	"net/http/httputil"
 	"strings"
 	"testing"
+	"time"
 
 	"gotest.tools/v3/assert"
 )
@@ -102,4 +103,57 @@ func TestWritesRequestError(t *testing.T) {
 	s := out.String()
 	assert.Assert(t, strings.Contains(s, "REQUEST"))
 	assert.Assert(t, strings.Contains(s, "ERROR"))
+}
+
+type streamTransport struct {
+	body io.ReadCloser
+}
+
+func (d *streamTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	return &http.Response{
+		Status:     "200 OK",
+		StatusCode: 200,
+		Proto:      "HTTP/1.1",
+		Header:     http.Header{"Content-Type": []string{"application/json"}},
+		Body:       d.body,
+	}, nil
+}
+
+func TestWatchResponseIsNotConsumed(t *testing.T) {
+	pr, pw := io.Pipe()
+	defer pw.Close()
+	out := &bytes.Buffer{}
+	transport := NewLoggingTransportWithStream(&streamTransport{body: pr}, out)
+	req, _ := http.NewRequest("GET", "http://example.com/apis/serving.knative.dev/v1/namespaces/default/services?watch=true", nil)
+
+	type result struct {
+		resp *http.Response
+		err  error
+	}
+	done := make(chan result, 1)
+	go func() {
+		resp, err := transport.RoundTrip(req)
+		done <- result{resp, err}
+	}()
+
+	var res result
+	select {
+	case res = <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("RoundTrip did not return for a watch request whose body stream is still open")
+	}
+	assert.NilError(t, res.err)
+	s := out.String()
+	assert.Assert(t, strings.Contains(s, "RESPONSE"))
+	assert.Assert(t, strings.Contains(s, "200 OK"))
+
+	// The caller must still be able to read events from the stream.
+	event := `{"type":"ADDED"}`
+	go func() {
+		pw.Write([]byte(event))
+		pw.Close()
+	}()
+	got, err := io.ReadAll(res.resp.Body)
+	assert.NilError(t, err)
+	assert.Equal(t, string(got), event)
 }

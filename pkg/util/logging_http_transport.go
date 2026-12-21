@@ -20,6 +20,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"os"
+	"strconv"
 
 	"k8s.io/apimachinery/pkg/util/sets"
 )
@@ -75,10 +76,23 @@ func (t *LoggingHttpTransport) RoundTrip(r *http.Request) (*http.Response, error
 		fmt.Fprintln(stream, "===== ERROR =====")
 		fmt.Fprintln(stream, err)
 	} else {
-		respBytes, _ := httputil.DumpResponse(resp, true)
+		// A watch response body is a long-lived stream. Dumping it would
+		// block until the server closes the connection and would consume
+		// the events before the caller sees them, so only dump the headers.
+		respBytes, _ := httputil.DumpResponse(resp, !isWatchRequest(r))
 		fmt.Fprintln(stream, "===== RESPONSE =====")
 		fmt.Fprintln(stream, string(respBytes))
 		fmt.Fprintln(stream, " * * * * * *")
 	}
 	return resp, err
+}
+
+// isWatchRequest returns true if the request asks the API server for a watch
+// stream, see k8s.io/apimachinery/pkg/apis/meta/v1.ListOptions.Watch
+func isWatchRequest(r *http.Request) bool {
+	if r.URL == nil {
+		return false
+	}
+	watch, err := strconv.ParseBool(r.URL.Query().Get("watch"))
+	return err == nil && watch
 }
